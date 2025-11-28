@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>fafe Counter</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #000000;
+      color: #ffffff;
+      font-family: "Share Tech Mono", monospace;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .counter-wrapper {
+      text-align: center;
+    }
+
+    .label {
+      font-size: 1.6rem;
+      letter-spacing: 0.2rem;
+      text-transform: uppercase;
+      opacity: 0.6;
+      margin-bottom: 1rem;
+    }
+
+    .counter-display {
+      font-size: 10rem;
+      letter-spacing: 0.5rem;
+      text-shadow: 0 0 15px rgba(0, 255, 157, 0.7);
+    }
+
+    @media (max-width: 768px) {
+      .counter-display {
+        font-size: 7rem;
+      }
+      .label {
+        font-size: 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="counter-wrapper">
+    <div class="label">Nummer</div>
+    <div id="counter" class="counter-display">01</div>
+  </div>
+
+  <script>
+    function formatCounter(value) {
+      return value.toString().padStart(2, "0");
+    }
+
+    async function fetchCounter() {
+      try {
+        const res = await fetch("/api/counter");
+        const data = await res.json();
+        const el = document.getElementById("counter");
+        const newValue = formatCounter(data.value);
+
+        if (el.textContent !== newValue) {
+          el.textContent = newValue;
+        }
+      } catch (e) {
+        console.error("Fehler beim Laden des Counters:", e);
+      }
+    }
+
+    fetchCounter();
+    setInterval(fetchCounter, 1000);
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>fafe Counter – Steuerung</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #050505;
+      color: #f5f5f5;
+      font-family: "Share Tech Mono", monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      background: #111111;
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+      max-width: 400px;
+      width: 100%;
+    }
+
+    h1 {
+      margin-top: 0;
+      text-align: center;
+      margin-bottom: 1.5rem;
+      font-size: 1.5rem;
+      letter-spacing: 0.1rem;
+      text-transform: uppercase;
+    }
+
+    .password-section,
+    .control-section {
+      display: none;
+    }
+
+    .field {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.3rem;
+      font-size: 0.9rem;
+      opacity: 0.8;
+    }
+
+    input[type="password"],
+    input[type="number"] {
+      width: 100%;
+      padding: 0.5rem 0.7rem;
+      border-radius: 6px;
+      border: 1px solid #333;
+      background: #000;
+      color: #f5f5f5;
+      font-family: inherit;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.6rem 1.2rem;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1rem;
+      margin: 0.2rem;
+      background: #00ff9d;
+      color: #000;
+    }
+
+    .btn-secondary {
+      background: #333;
+      color: #f5f5f5;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .counter-display {
+      text-align: center;
+      font-size: 3rem;
+      margin: 1rem 0;
+      color: #00ff9d;
+      text-shadow: 0 0 10px rgba(0, 255, 157, 0.7);
+    }
+
+    .button-row {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .info {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      text-align: center;
+      margin-top: 0.5rem;
+    }
+
+    .error {
+      color: #ff5555;
+      font-size: 0.8rem;
+      margin-top: 0.4rem;
+    }
+
+    .visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Counter Steuerung</h1>
+
+    <div id="passwordSection" class="password-section visible">
+      <div class="field">
+        <label for="passwordInput">Passwort</label>
+        <input type="password" id="passwordInput" placeholder="Passwort eingeben" />
+        <div id="passwordError" class="error" style="display:none;">Falsches Passwort</div>
+      </div>
+      <button class="btn" id="passwordSubmit">Login</button>
+      <div class="info">Passwort ist fafe6165</div>
+    </div>
+
+    <div id="controlSection" class="control-section">
+      <div class="counter-display" id="counterValue">01</div>
+
+      <div class="button-row">
+        <button class="btn" id="btnDec">−</button>
+        <button class="btn" id="btnInc">+</button>
+      </div>
+
+      <div class="field">
+        <label for="directInput">Direkt setzen (01–99)</label>
+        <input type="number" id="directInput" min="1" max="99" />
+      </div>
+      <button class="btn btn-secondary" id="btnSet">Wert setzen</button>
+
+      <div class="info">Änderungen werden automatisch auf der Anzeige-Seite übernommen.</div>
+    </div>
+  </div>
+
+  <script>
+    const PASSWORD = "fafe6165";
+
+    const passwordSection = document.getElementById("passwordSection");
+    const controlSection = document.getElementById("controlSection");
+    const passwordInput = document.getElementById("passwordInput");
+    const passwordError = document.getElementById("passwordError");
+    const passwordSubmit = document.getElementById("passwordSubmit");
+
+    const counterDisplay = document.getElementById("counterValue");
+    const btnInc = document.getElementById("btnInc");
+    const btnDec = document.getElementById("btnDec");
+    const btnSet = document.getElementById("btnSet");
+    const directInput = document.getElementById("directInput");
+
+    function formatCounter(value) {
+      return value.toString().padStart(2, "0");
+    }
+
+    async function loadCounter() {
+      try {
+        const res = await fetch("/api/counter");
+        const data = await res.json();
+        counterDisplay.textContent = formatCounter(data.value);
+        directInput.value = data.value;
+      } catch (e) {
+        console.error("Fehler beim Laden des Counters:", e);
+      }
+    }
+
+    async function updateCounter(actionOrValue) {
+      let body = {};
+
+      if (actionOrValue === "inc" || actionOrValue === "dec") {
+        body.action = actionOrValue;
+      } else {
+        body.value = actionOrValue;
+      }
+
+      try {
+        const res = await fetch("/api/counter", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        counterDisplay.textContent = formatCounter(data.value);
+        directInput.value = data.value;
+      } catch (e) {
+        console.error("Fehler beim Aktualisieren des Counters:", e);
+      }
+    }
+
+    function unlockControl() {
+      passwordSection.classList.remove("visible");
+      controlSection.classList.add("visible");
+      loadCounter();
+      localStorage.setItem("fafeCounterAuth", "true");
+    }
+
+    passwordSubmit.addEventListener("click", () => {
+      if (passwordInput.value === PASSWORD) {
+        passwordError.style.display = "none";
+        unlockControl();
+      } else {
+        passwordError.style.display = "block";
+      }
+    });
+
+    passwordInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        passwordSubmit.click();
+      }
+    });
+
+    if (localStorage.getItem("fafeCounterAuth") === "true") {
+      unlockControl();
+    }
+
+    btnInc.addEventListener("click", () => updateCounter("inc"));
+    btnDec.addEventListener("click", () => updateCounter("dec"));
+
+    btnSet.addEventListener("click", () => {
+      let v = parseInt(directInput.value, 10);
+      if (isNaN(v)) return;
+      if (v < 1) v = 1;
+      if (v > 99) v = 99;
+      updateCounter(v);
+    });
+  </script>
+</body>
+</html>
+
